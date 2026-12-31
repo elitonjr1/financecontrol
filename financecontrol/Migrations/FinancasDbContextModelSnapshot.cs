@@ -179,6 +179,40 @@ namespace financecontrol.Migrations
                     b.ToTable("CategoryRules");
                 });
 
+            modelBuilder.Entity("FinanceControl.Models.PushSubscription", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Auth")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Endpoint")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("P256dh")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Endpoint")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("PushSubscriptions");
+                });
+
             modelBuilder.Entity("FinanceControl.Models.SavingsGoal", b =>
                 {
                     b.Property<Guid>("Id")
@@ -269,15 +303,6 @@ namespace financecontrol.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<long?>("TelegramChatId")
-                        .HasColumnType("bigint");
-
-                    b.Property<string>("TelegramLinkCode")
-                        .HasColumnType("text");
-
-                    b.Property<DateTime?>("TelegramLinkCodeExpiresAt")
-                        .HasColumnType("timestamp with time zone");
-
                     b.HasKey("Id");
 
                     b.ToTable("Users");
@@ -341,6 +366,15 @@ namespace financecontrol.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("FinanceControl.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FinanceControl.Models.PushSubscription", b =>
+                {
                     b.HasOne("FinanceControl.Models.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")

@@ -33,8 +33,7 @@ namespace FinanceControl.Services
 
         /// <param name="accountName">Nome da conta para agrupar os lançamentos ("Nubank cartão"). Sem ele, vem do arquivo.</param>
         /// <param name="positiveIsExpense">Força a convenção de sinal de CSVs de cartão. Null detecta sozinho.</param>
-        /// <param name="sendTelegramAlerts">Manda os avisos de limite pelo Telegram (a importação pelo próprio bot responde no chat).</param>
-        public async Task<ImportResult> ImportAsync(Guid userId, string fileName, byte[] bytes, string? accountName = null, bool? positiveIsExpense = null, bool sendTelegramAlerts = true)
+        public async Task<ImportResult> ImportAsync(Guid userId, string fileName, byte[] bytes, string? accountName = null, bool? positiveIsExpense = null)
         {
             var parsed = StatementParser.Parse(fileName, bytes, positiveIsExpense);
             var account = await GetOrCreateAccountAsync(userId, parsed, accountName);
@@ -85,7 +84,7 @@ namespace FinanceControl.Services
             if (imported.Any(t => t.Date.Year == year && t.Date.Month == month))
             {
                 await _budgets.EnsureBudgetsAsync(userId, year, month);
-                alerts = await _alerts.CheckAsync(userId, year, month, sendTelegramAlerts);
+                alerts = await _alerts.CheckAsync(userId, year, month);
             }
 
             var uncategorized = imported.Count(t => CategoryService.IsFallback(t.Category));

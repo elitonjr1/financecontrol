@@ -5,6 +5,15 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
 
+// Gera as chaves das notificações: dotnet financecontrol.dll generate-vapid-keys
+if (args.Contains("generate-vapid-keys"))
+{
+    var keys = FinanceControl.Domain.Push.WebPushCrypto.GenerateVapidKeys();
+    Console.WriteLine($"Push__VapidPublicKey={keys.PublicKey}");
+    Console.WriteLine($"Push__VapidPrivateKey={keys.PrivateKey}");
+    return;
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Get environment
@@ -19,14 +28,13 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddDbContext<FinancasDbContext>(options =>
     options.UseNpgsql( isDevelopment ? "Host=localhost;Port=5432;Database=postgres;Username=postgres;Password=jupiter" : builder.Configuration.GetConnectionString("DefaultConnection")));
 
-// Importação, categorias, metas, avisos e bot do Telegram
+// Importação, categorias, metas e avisos
 builder.Services.AddScoped<CategoryService>();
 builder.Services.AddScoped<ReportService>();
 builder.Services.AddScoped<BudgetService>();
 builder.Services.AddScoped<BudgetAlertService>();
 builder.Services.AddScoped<ImportService>();
-builder.Services.AddScoped<TelegramBotService>();
-builder.Services.AddHttpClient<TelegramClient>(c => c.Timeout = TimeSpan.FromSeconds(30));
+builder.Services.AddHttpClient<PushService>(c => c.Timeout = TimeSpan.FromSeconds(15));
 
 builder.Services.AddCors(options =>
 {

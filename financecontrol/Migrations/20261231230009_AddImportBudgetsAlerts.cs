@@ -11,24 +11,6 @@ namespace financecontrol.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<long>(
-                name: "TelegramChatId",
-                table: "Users",
-                type: "bigint",
-                nullable: true);
-
-            migrationBuilder.AddColumn<string>(
-                name: "TelegramLinkCode",
-                table: "Users",
-                type: "text",
-                nullable: true);
-
-            migrationBuilder.AddColumn<DateTime>(
-                name: "TelegramLinkCodeExpiresAt",
-                table: "Users",
-                type: "timestamp with time zone",
-                nullable: true);
-
             migrationBuilder.AddColumn<Guid>(
                 name: "CategoryId",
                 table: "Transactions",
@@ -62,6 +44,28 @@ namespace financecontrol.Migrations
                     table.PrimaryKey("PK_Categories", x => x.Id);
                     table.ForeignKey(
                         name: "FK_Categories_Users_UserId",
+                        column: x => x.UserId,
+                        principalTable: "Users",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "PushSubscriptions",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    UserId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Endpoint = table.Column<string>(type: "text", nullable: false),
+                    P256dh = table.Column<string>(type: "text", nullable: false),
+                    Auth = table.Column<string>(type: "text", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_PushSubscriptions", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_PushSubscriptions_Users_UserId",
                         column: x => x.UserId,
                         principalTable: "Users",
                         principalColumn: "Id",
@@ -225,6 +229,17 @@ namespace financecontrol.Migrations
                 column: "UserId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_PushSubscriptions_Endpoint",
+                table: "PushSubscriptions",
+                column: "Endpoint",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_PushSubscriptions_UserId",
+                table: "PushSubscriptions",
+                column: "UserId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_SavingsGoals_UserId",
                 table: "SavingsGoals",
                 column: "UserId",
@@ -256,6 +271,9 @@ namespace financecontrol.Migrations
                 name: "CategoryRules");
 
             migrationBuilder.DropTable(
+                name: "PushSubscriptions");
+
+            migrationBuilder.DropTable(
                 name: "SavingsGoals");
 
             migrationBuilder.DropTable(
@@ -268,18 +286,6 @@ namespace financecontrol.Migrations
             migrationBuilder.DropIndex(
                 name: "IX_Transactions_ExternalId_AccountId",
                 table: "Transactions");
-
-            migrationBuilder.DropColumn(
-                name: "TelegramChatId",
-                table: "Users");
-
-            migrationBuilder.DropColumn(
-                name: "TelegramLinkCode",
-                table: "Users");
-
-            migrationBuilder.DropColumn(
-                name: "TelegramLinkCodeExpiresAt",
-                table: "Users");
 
             migrationBuilder.DropColumn(
                 name: "CategoryId",

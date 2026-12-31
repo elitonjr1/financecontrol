@@ -71,7 +71,7 @@ namespace FinanceControl.Services
         public async Task<GenerateResult> GenerateAsync(Guid userId, int year, int month)
         {
             var goal = await GetGoalAsync(userId)
-                ?? throw new InvalidOperationException("Defina primeiro a meta de economia (PUT /api/budgets/goal ou /meta no Telegram).");
+                ?? throw new InvalidOperationException("Defina primeiro a meta de economia (PUT /api/budgets/goal).");
 
             var categories = await _categories.EnsureDefaultsAsync(userId);
 
@@ -143,7 +143,7 @@ namespace FinanceControl.Services
             return new GenerateResult(plan, monthsUsed, message);
         }
 
-        /// <summary>Gera os limites do mês se ainda não existem e há meta definida. Usado pela importação e pelo Telegram.</summary>
+        /// <summary>Gera os limites do mês se ainda não existem e há meta definida. Usado pela importação.</summary>
         public async Task EnsureBudgetsAsync(Guid userId, int year, int month)
         {
             if (await GetGoalAsync(userId) is null)

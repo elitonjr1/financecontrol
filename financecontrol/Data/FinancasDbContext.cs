@@ -16,6 +16,7 @@ namespace FinanceControl.Data
         public DbSet<SavingsGoal> SavingsGoals { get; set; }
         public DbSet<CategoryBudget> CategoryBudgets { get; set; }
         public DbSet<BudgetAlert> BudgetAlerts { get; set; }
+        public DbSet<PushSubscription> PushSubscriptions { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -55,6 +56,13 @@ namespace FinanceControl.Data
                 b.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
                 b.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Cascade);
                 b.HasIndex(x => new { x.UserId, x.Year, x.Month, x.CategoryId }).IsUnique();
+            });
+
+            modelBuilder.Entity<PushSubscription>(b =>
+            {
+                b.Property(x => x.Endpoint).IsRequired();
+                b.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+                b.HasIndex(x => x.Endpoint).IsUnique();
             });
 
             modelBuilder.Entity<BudgetAlert>(b =>

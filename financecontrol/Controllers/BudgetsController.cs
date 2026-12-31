@@ -47,7 +47,7 @@ namespace FinanceControl.Controllers
                 var userId = User.GetUserId();
                 var result = await _budgets.GenerateAsync(userId, y, m);
                 var alerts = (y, m) == AppClock.CurrentMonth()
-                    ? await _alerts.CheckAsync(userId, y, m, sendTelegram: true)
+                    ? await _alerts.CheckAsync(userId, y, m)
                     : new List<AlertMessage>();
                 return Ok(new { result.Message, result.MonthsUsed, result.Plan, alerts });
             }
@@ -65,6 +65,16 @@ namespace FinanceControl.Controllers
             if (!AppClock.IsValidMonth(y, m))
                 return BadRequest("Mês inválido.");
             return Ok(await _budgets.GetStatusAsync(User.GetUserId(), y, m));
+        }
+
+        /// <summary>Avisos de limite do mês (80% e 100%), mais recentes primeiro.</summary>
+        [HttpGet("alerts")]
+        public async Task<IActionResult> Alerts([FromQuery] int? year, [FromQuery] int? month)
+        {
+            var (y, m) = Resolve(year, month);
+            if (!AppClock.IsValidMonth(y, m))
+                return BadRequest("Mês inválido.");
+            return Ok(await _alerts.ListAsync(User.GetUserId(), y, m));
         }
 
         /// <summary>Fixa o limite de uma categoria no mês. A geração automática respeita esse valor.</summary>
