@@ -1,18 +1,11 @@
-using System;
-using FinanceControl.Data;
-using Microsoft.EntityFrameworkCore.Infrastructure;
+﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
 namespace financecontrol.Migrations
 {
-    /// <summary>
-    /// Importação de extratos, categorias com regras, meta de economia, limites por categoria e avisos.
-    /// Escrita à mão (sem dotnet ef); só adiciona tabelas e colunas que aceitam nulo, sem mexer em dados.
-    /// </summary>
-    [DbContext(typeof(FinancasDbContext))]
-    [Migration("20261231230000_AddImportBudgetsAlerts")]
+    /// <inheritdoc />
     public partial class AddImportBudgetsAlerts : Migration
     {
         /// <inheritdoc />
@@ -36,12 +29,6 @@ namespace financecontrol.Migrations
                 type: "timestamp with time zone",
                 nullable: true);
 
-            migrationBuilder.AddColumn<string>(
-                name: "ExternalKey",
-                table: "Accounts",
-                type: "text",
-                nullable: true);
-
             migrationBuilder.AddColumn<Guid>(
                 name: "CategoryId",
                 table: "Transactions",
@@ -51,6 +38,12 @@ namespace financecontrol.Migrations
             migrationBuilder.AddColumn<string>(
                 name: "ExternalId",
                 table: "Transactions",
+                type: "text",
+                nullable: true);
+
+            migrationBuilder.AddColumn<string>(
+                name: "ExternalKey",
+                table: "Accounts",
                 type: "text",
                 nullable: true);
 
@@ -194,18 +187,6 @@ namespace financecontrol.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_Categories_UserId_Name",
-                table: "Categories",
-                columns: new[] { "UserId", "Name" },
-                unique: true);
-
-            migrationBuilder.CreateIndex(
-                name: "IX_SavingsGoals_UserId",
-                table: "SavingsGoals",
-                column: "UserId",
-                unique: true);
-
-            migrationBuilder.CreateIndex(
                 name: "IX_BudgetAlerts_CategoryId",
                 table: "BudgetAlerts",
                 column: "CategoryId");
@@ -214,6 +195,12 @@ namespace financecontrol.Migrations
                 name: "IX_BudgetAlerts_UserId_CategoryId_Year_Month_Threshold",
                 table: "BudgetAlerts",
                 columns: new[] { "UserId", "CategoryId", "Year", "Month", "Threshold" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Categories_UserId_Name",
+                table: "Categories",
+                columns: new[] { "UserId", "Name" },
                 unique: true);
 
             migrationBuilder.CreateIndex(
@@ -237,6 +224,12 @@ namespace financecontrol.Migrations
                 table: "CategoryRules",
                 column: "UserId");
 
+            migrationBuilder.CreateIndex(
+                name: "IX_SavingsGoals_UserId",
+                table: "SavingsGoals",
+                column: "UserId",
+                unique: true);
+
             migrationBuilder.AddForeignKey(
                 name: "FK_Transactions_Categories_CategoryId",
                 table: "Transactions",
@@ -253,21 +246,52 @@ namespace financecontrol.Migrations
                 name: "FK_Transactions_Categories_CategoryId",
                 table: "Transactions");
 
-            migrationBuilder.DropTable(name: "BudgetAlerts");
-            migrationBuilder.DropTable(name: "CategoryBudgets");
-            migrationBuilder.DropTable(name: "CategoryRules");
-            migrationBuilder.DropTable(name: "SavingsGoals");
-            migrationBuilder.DropTable(name: "Categories");
+            migrationBuilder.DropTable(
+                name: "BudgetAlerts");
 
-            migrationBuilder.DropIndex(name: "IX_Transactions_CategoryId", table: "Transactions");
-            migrationBuilder.DropIndex(name: "IX_Transactions_ExternalId_AccountId", table: "Transactions");
+            migrationBuilder.DropTable(
+                name: "CategoryBudgets");
 
-            migrationBuilder.DropColumn(name: "CategoryId", table: "Transactions");
-            migrationBuilder.DropColumn(name: "ExternalId", table: "Transactions");
-            migrationBuilder.DropColumn(name: "ExternalKey", table: "Accounts");
-            migrationBuilder.DropColumn(name: "TelegramChatId", table: "Users");
-            migrationBuilder.DropColumn(name: "TelegramLinkCode", table: "Users");
-            migrationBuilder.DropColumn(name: "TelegramLinkCodeExpiresAt", table: "Users");
+            migrationBuilder.DropTable(
+                name: "CategoryRules");
+
+            migrationBuilder.DropTable(
+                name: "SavingsGoals");
+
+            migrationBuilder.DropTable(
+                name: "Categories");
+
+            migrationBuilder.DropIndex(
+                name: "IX_Transactions_CategoryId",
+                table: "Transactions");
+
+            migrationBuilder.DropIndex(
+                name: "IX_Transactions_ExternalId_AccountId",
+                table: "Transactions");
+
+            migrationBuilder.DropColumn(
+                name: "TelegramChatId",
+                table: "Users");
+
+            migrationBuilder.DropColumn(
+                name: "TelegramLinkCode",
+                table: "Users");
+
+            migrationBuilder.DropColumn(
+                name: "TelegramLinkCodeExpiresAt",
+                table: "Users");
+
+            migrationBuilder.DropColumn(
+                name: "CategoryId",
+                table: "Transactions");
+
+            migrationBuilder.DropColumn(
+                name: "ExternalId",
+                table: "Transactions");
+
+            migrationBuilder.DropColumn(
+                name: "ExternalKey",
+                table: "Accounts");
         }
     }
 }

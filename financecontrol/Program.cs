@@ -1,6 +1,5 @@
 using FinanceControl.Data;
 using FinanceControl.Services;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -18,10 +17,7 @@ builder.Services.AddControllers();
 builder.Services.AddSwaggerGen();
 
 builder.Services.AddDbContext<FinancasDbContext>(options =>
-    options.UseNpgsql( isDevelopment ? "Host=localhost;Port=5432;Database=postgres;Username=postgres;Password=jupiter" : builder.Configuration.GetConnectionString("DefaultConnection"))
-        // A migração AddImportBudgetsAlerts foi escrita à mão. Se o snapshot tiver alguma diferença
-        // mínima em relação ao modelo, o EF 9 travaria o Migrate() no startup; assim só registra no log.
-        .ConfigureWarnings(w => w.Log(RelationalEventId.PendingModelChangesWarning)));
+    options.UseNpgsql( isDevelopment ? "Host=localhost;Port=5432;Database=postgres;Username=postgres;Password=jupiter" : builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // Importação, categorias, metas, avisos e bot do Telegram
 builder.Services.AddScoped<CategoryService>();

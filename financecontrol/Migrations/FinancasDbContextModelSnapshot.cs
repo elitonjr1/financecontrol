@@ -283,6 +283,17 @@ namespace financecontrol.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("FinanceControl.Models.Account", b =>
+                {
+                    b.HasOne("FinanceControl.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("FinanceControl.Models.BudgetAlert", b =>
                 {
                     b.HasOne("FinanceControl.Models.Category", null)
@@ -291,6 +302,15 @@ namespace financecontrol.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("FinanceControl.Models.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FinanceControl.Models.Category", b =>
+                {
                     b.HasOne("FinanceControl.Models.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
@@ -328,15 +348,6 @@ namespace financecontrol.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("FinanceControl.Models.Category", b =>
-                {
-                    b.HasOne("FinanceControl.Models.User", null)
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("FinanceControl.Models.SavingsGoal", b =>
                 {
                     b.HasOne("FinanceControl.Models.User", null)
@@ -344,17 +355,6 @@ namespace financecontrol.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
-                });
-
-            modelBuilder.Entity("FinanceControl.Models.Account", b =>
-                {
-                    b.HasOne("FinanceControl.Models.User", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("FinanceControl.Models.Transaction", b =>
