@@ -6,11 +6,22 @@ categoria e avisa quando você chega perto deles.
 
 ## Como fica o uso no dia a dia
 
-1. No app do banco, exporte o extrato da conta e/ou a fatura do cartão em **OFX** (de preferência) ou **CSV**.
-2. Compartilhe o arquivo com o bot do Telegram (ou mande por `POST /api/import`).
-3. O bot responde quantos lançamentos entraram e, se algum limite passou de 80% ou de 100%, avisa na hora.
-4. `/resumo` mostra o mês; `/metas` mostra cada limite.
-5. Lançamento caiu em "Outros"? Corrija uma vez (`PATCH /api/transactions/{id}/category`): o app cria uma regra e aplica aos parecidos e aos próximos extratos.
+O front (`finance-front`) virou um app web instalável. No iPhone ele fica na tela inicial como um app comum, com quatro abas: **Mês**, **Importar**, **Metas** e **Ajustes**.
+
+1. No app do banco, exporte o extrato da conta e/ou a fatura do cartão em **OFX** (de preferência) ou **CSV** e salve em Arquivos.
+2. Na aba **Importar**, escolha o arquivo. O app diz quantos lançamentos entraram e, se algum limite passou de 80% ou de 100%, avisa na hora (e manda notificação).
+3. A aba **Mês** mostra quanto entrou, saiu e sobrou, para onde foi o dinheiro e os lançamentos sem categoria.
+4. Lançamento caiu em "Outros"? Escolha a categoria uma vez na aba Mês: o app cria uma regra e aplica aos parecidos e aos próximos extratos.
+5. A aba **Metas** mostra cada limite com barra de progresso; dá para recalcular ou fixar um valor à mão.
+6. Em **Ajustes** ficam a meta de economia, as notificações e o quanto cada categoria é essencial.
+
+### Instalar no iPhone
+
+1. Abra o endereço do front no **Safari** e faça login.
+2. Toque em **Compartilhar** e depois em **Adicionar à Tela de Início**.
+3. Abra o app pelo ícone novo. Em **Ajustes**, toque em **Ligar notificações** e permita.
+
+As notificações no iPhone exigem iOS 16.4 ou mais novo e só funcionam com o app aberto pela tela inicial, não pelo Safari.
 
 Quanto mais vezes você importar no mês (uma vez por semana já ajuda), mais cedo chegam os avisos.
 
@@ -47,7 +58,7 @@ Compras dentro de jogos no iPhone costumam vir como `APPLE.COM/BILL`, que por pa
 ## Meta de economia e limites
 
 `PUT /api/budgets/goal` com `{ "monthlyAmount": 1000, "monthlyIncome": 8000 }` (renda é opcional; sem ela, usa a média das receitas importadas).
-Pelo Telegram: `/meta 1000` e `/renda 8000`.
+No app: aba Ajustes, "Meta de economia".
 
 Como o limite é calculado (`BudgetPlanner`):
 
@@ -62,25 +73,27 @@ Os limites do mês são gerados sozinhos na primeira importação do mês (se ho
 
 ## Avisos
 
-A cada importação com lançamentos do mês atual, o app compara gasto e limite de cada categoria e avisa **uma vez aos 80%** e **uma vez aos 100%**. Os avisos vão para o Telegram e também voltam na resposta de `POST /api/import`.
+A cada importação com lançamentos do mês atual, o app compara gasto e limite de cada categoria e avisa **uma vez aos 80%** e **uma vez aos 100%**. Os avisos viram notificação nos aparelhos que ligaram as notificações, voltam na resposta de `POST /api/import` e ficam em `GET /api/budgets/alerts`.
 
-## Telegram
+Como os dados chegam pela importação, o aviso sai quando você importa. Importar uma vez por semana já dá tempo de segurar o gasto.
 
-1. No Telegram, fale com o @BotFather, crie um bot e copie o token.
-2. No Render, adicione as variáveis `Telegram__BotToken` (o token) e `Telegram__WebhookSecret` (um texto aleatório só seu, letras, números, `_` e `-`).
-3. Aponte o webhook do bot para a API:
+## Notificações (Web Push)
+
+A API manda as notificações direto para o serviço de push da Apple (ou do navegador), sem pacote externo e sem serviço pago. Para ligar:
+
+1. Gere um par de chaves uma vez:
 
    ```bash
-   curl "https://api.telegram.org/bot<TOKEN>/setWebhook" \
-     -d "url=https://financecontrol-backend.onrender.com/api/telegram/webhook" \
-     -d "secret_token=<WEBHOOK_SECRET>" \
-     -d 'allowed_updates=["message"]'
+   cd financecontrol
+   dotnet run -- generate-vapid-keys
    ```
 
-4. Logado na API, chame `POST /api/telegram/link`; ele devolve um código de 6 dígitos.
-5. Mande `/vincular CODIGO` para o bot. Pronto.
+2. No Render, adicione as duas linhas que o comando imprime como variáveis de ambiente: `Push__VapidPublicKey` e `Push__VapidPrivateKey`. Opcional: `Push__Subject` (padrão `https://myfinancecontrol.vercel.app`).
+3. Depois do deploy, no app instalado, vá em Ajustes e ligue as notificações. O botão de teste confirma que chegou.
 
-No plano free do Render o serviço dorme depois de um tempo parado; a primeira mensagem pode demorar até um minuto, e o Telegram reenvia sozinho se a API não responder a tempo.
+Sem as chaves, a API funciona normalmente e só não manda notificação.
+
+No plano free do Render o serviço dorme depois de um tempo parado; a primeira tela do dia pode demorar até um minuto para carregar.
 
 ## Endpoints novos
 
@@ -97,8 +110,10 @@ No plano free do Render o serviço dorme depois de um tempo parado; a primeira m
 | POST | `/api/budgets/generate` | Recalcula limites do mês |
 | GET | `/api/budgets` | Limites e gasto do mês |
 | PUT/DELETE | `/api/budgets/{categoryId}` | Limite manual |
-| POST/DELETE | `/api/telegram/link` | Liga ou desliga o chat do Telegram |
-| POST | `/api/telegram/webhook` | Recebe mensagens do bot |
+| GET | `/api/budgets/alerts` | Avisos de limite do mês |
+| GET | `/api/push/public-key` | Chave pública para assinar notificações |
+| POST | `/api/push/subscribe` e `/api/push/unsubscribe` | Liga ou desliga as notificações de um aparelho |
+| POST | `/api/push/test` | Manda uma notificação de teste |
 
 ## Testes
 
@@ -106,4 +121,4 @@ No plano free do Render o serviço dorme depois de um tempo parado; a primeira m
 dotnet test tests/FinanceControl.Tests
 ```
 
-Os testes cobrem a leitura de OFX/CSV, a categorização, o cálculo dos limites, os avisos e o resumo mensal. Eles compilam só a pasta `Domain/`, sem banco e sem os pacotes da API.
+Os testes cobrem a leitura de OFX/CSV, a categorização, o cálculo dos limites, os avisos, o resumo mensal e a criptografia das notificações (conferida com o exemplo oficial da RFC 8291). Eles compilam só a pasta `Domain/`, sem banco e sem os pacotes da API.

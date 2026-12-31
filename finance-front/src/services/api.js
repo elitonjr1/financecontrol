@@ -22,6 +22,12 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     console.error("Erro na requisição:", error?.response?.status, error?.message);
+    // Token vencido (dura 7 dias): volta para o login em vez de mostrar telas vazias.
+    const isAuthCall = error?.config?.url?.startsWith("/auth/");
+    if (error?.response?.status === 401 && !isAuthCall && localStorage.getItem("token")) {
+      localStorage.removeItem("token");
+      window.location.reload();
+    }
     return Promise.reject(error);
   }
 );
