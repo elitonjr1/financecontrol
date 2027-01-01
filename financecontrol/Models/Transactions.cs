@@ -14,5 +14,9 @@ namespace FinanceControl.Models
         public DateTime Date { get; set; }
         public Guid UserId { get; set; }
         public User? User { get; set; }
+        /// <summary>Categoria ligada ao lançamento. O campo Category guarda o nome, para o front atual continuar funcionando.</summary>
+        public Guid? CategoryId { get; set; }
+        /// <summary>Identificador do lançamento no banco (FITID do OFX ou hash), usado para não importar duplicado.</summary>
+        public string? ExternalId { get; set; }
     }
 }

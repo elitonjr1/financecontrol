@@ -4,6 +4,7 @@ import api from "./services/api";
 import Login from "./components/Login";
 import Sidebar from "./components/Siderbar/Sidebar";
 import Router from "./components/Router/Router";
+import BottomNav from "./components/BottomNav";
 
 function App() {
   const [refresh, setRefresh] = useState(false);
@@ -29,11 +30,20 @@ function App() {
 
   return (
     <BrowserRouter>
-      <div className="flex">
-        <Sidebar onAdd={handleAdd} onLogout={handleLogout} />
-        <div className="flex-1 min-h-screen bg-blue-200 p-4">
-          <Router refresh={refresh}></Router>
+      <div className="flex h-[100dvh]">
+        {/* No computador, barra lateral; no celular, abas embaixo (BottomNav). */}
+        <div className="hidden md:block">
+          <Sidebar onAdd={handleAdd} onLogout={handleLogout} />
         </div>
+        <main
+          className="flex-1 overflow-y-auto bg-blue-50 md:bg-blue-200 p-4 pb-28 md:pb-4"
+          style={{ paddingTop: "max(1rem, env(safe-area-inset-top))" }}
+        >
+          <div className="max-w-xl mx-auto md:max-w-none">
+            <Router refresh={refresh} onLogout={handleLogout}></Router>
+          </div>
+        </main>
+        <BottomNav />
       </div>
     </BrowserRouter>
   );

@@ -4,18 +4,24 @@ using FinanceControl.Data;
 using FinanceControl.Models;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
+using FinanceControl.Domain.Categorization;
+using FinanceControl.Services;
 
 namespace FinanceControl.Controllers
 {
+    public sealed record SetCategoryInput(Guid CategoryId, bool CreateRule = true, string? Pattern = null);
+
     [ApiController]
     [Route("api/[controller]")]
     public class TransactionsController : ControllerBase
     {
         private readonly FinancasDbContext _context;
+        private readonly CategoryService _categories;
 
-        public TransactionsController(FinancasDbContext context)
+        public TransactionsController(FinancasDbContext context, CategoryService categories)
         {
             _context = context;
+            _categories = categories;
         }
 
         private Guid GetUserId()
@@ -69,17 +75,75 @@ namespace FinanceControl.Controllers
                 return BadRequest();
 
             var existing = await _context.Transactions
-                .AsNoTracking()
                 .FirstOrDefaultAsync(t => t.Id == id && t.UserId == userId);
 
             if (existing == null)
                 return NotFound();
 
-            transaction.UserId = userId;
-            _context.Entry(transaction).State = EntityState.Modified;
+            // Copia campo a campo para não perder ExternalId (evita duplicar na próxima importação).
+            existing.AccountId = transaction.AccountId;
+            existing.Type = transaction.Type;
+            existing.Amount = transaction.Amount;
+            existing.Description = transaction.Description;
+            existing.Date = transaction.Date;
+
+            // O nome digitado manda; se não mudou, vale um CategoryId novo vindo no corpo.
+            var nameChanged = existing.Category != transaction.Category;
+            if (nameChanged || (transaction.CategoryId != null && transaction.CategoryId != existing.CategoryId))
+            {
+                var category = nameChanged
+                    ? await _context.Categories.FirstOrDefaultAsync(c => c.UserId == userId && c.Name == transaction.Category)
+                    : await _context.Categories.FirstOrDefaultAsync(c => c.UserId == userId && c.Id == transaction.CategoryId);
+                existing.CategoryId = category?.Id;
+                existing.Category = category?.Name ?? transaction.Category;
+            }
 
             await _context.SaveChangesAsync();
             return NoContent();
+        }
+
+        /// <summary>
+        /// Corrige a categoria de um lançamento. Com createRule (padrão), cria uma regra a partir
+        /// da descrição e já aplica aos lançamentos parecidos que estão em Outros, então a
+        /// correção vale para os próximos extratos também.
+        /// </summary>
+        [Authorize]
+        [HttpPatch("{id}/category")]
+        public async Task<IActionResult> SetCategory(Guid id, SetCategoryInput input)
+        {
+            Guid userId = GetUserId();
+
+            var transaction = await _context.Transactions.FirstOrDefaultAsync(t => t.Id == id && t.UserId == userId);
+            if (transaction == null)
+                return NotFound();
+
+            var category = await _context.Categories.FirstOrDefaultAsync(c => c.Id == input.CategoryId && c.UserId == userId);
+            if (category == null)
+                return BadRequest("Categoria não encontrada.");
+
+            transaction.CategoryId = category.Id;
+            transaction.Category = category.Name;
+
+            string? pattern = null;
+            if (input.CreateRule)
+            {
+                pattern = string.IsNullOrWhiteSpace(input.Pattern) ? Categorizer.SuggestPattern(transaction.Description) : input.Pattern.Trim();
+                if (pattern.Length > 0 && !await _context.CategoryRules.AnyAsync(r => r.UserId == userId && r.Pattern == pattern && r.CategoryId == category.Id))
+                {
+                    _context.CategoryRules.Add(new CategoryRule
+                    {
+                        UserId = userId,
+                        CategoryId = category.Id,
+                        Pattern = pattern,
+                        Priority = DefaultCategories.UserRulePriority,
+                    });
+                }
+            }
+
+            await _context.SaveChangesAsync();
+
+            var similarUpdated = input.CreateRule ? await _categories.RecategorizeAsync(userId, onlyFallback: true) : 0;
+            return Ok(new { transaction.Id, transaction.Category, rule = pattern, similarUpdated });
         }
 
         [Authorize]
