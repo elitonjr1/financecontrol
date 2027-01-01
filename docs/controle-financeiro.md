@@ -95,6 +95,24 @@ Sem as chaves, a API funciona normalmente e só não manda notificação.
 
 No plano free do Render o serviço dorme depois de um tempo parado; a primeira tela do dia pode demorar até um minuto para carregar.
 
+## Banco de dados no Hetzner
+
+O Postgres grátis do Render expira, então o banco fica no servidor Hetzner, num container com os dados em disco, TLS obrigatório e backup diário. Os arquivos estão em `deploy/hetzner-postgres/`.
+
+1. No servidor, como root, siga o `deploy/hetzner-postgres/README.md`: instala o Docker (se faltar), copia os arquivos para `/opt/financedb`, roda `setup.sh` e agenda o backup.
+2. O `setup.sh` gera a senha (fica só em `/opt/financedb/.env`) e imprime a connection string no terminal.
+3. **Firewall:** no console da Hetzner, crie um Firewall para o servidor liberando a porta TCP 5432 só para os IPs de saída do Render (no painel do Render: serviço `financecontrol-backend` → Connect → Outbound). Use o Firewall da Hetzner, não o `ufw`: o Docker abre a porta por fora do `ufw`.
+4. No Render, em Environment, troque o valor de `ConnectionStrings__DefaultConnection` pela connection string impressa e salve com deploy. Na subida, a API cria as tabelas sozinha.
+5. Confira em `https://financecontrol-backend.onrender.com/health`: `database: ok`.
+
+Se o banco estiver fora do ar, a API tenta 5 vezes, sobe mesmo assim e `/health` responde 503, em vez de reiniciar sem parar.
+
+Restaurar um backup:
+
+```bash
+gunzip -c /opt/financedb/backups/financedb-AAAA-MM-DD.sql.gz | docker compose -f /opt/financedb/docker-compose.yml exec -T postgres psql -U financeapp -d financedb
+```
+
 ## Endpoints novos
 
 | Método | Rota | O que faz |
@@ -111,6 +129,7 @@ No plano free do Render o serviço dorme depois de um tempo parado; a primeira t
 | GET | `/api/budgets` | Limites e gasto do mês |
 | PUT/DELETE | `/api/budgets/{categoryId}` | Limite manual |
 | GET | `/api/budgets/alerts` | Avisos de limite do mês |
+| GET | `/health` | API e banco no ar (503 quando o banco não responde) |
 | GET | `/api/push/public-key` | Chave pública para assinar notificações |
 | POST | `/api/push/subscribe` e `/api/push/unsubscribe` | Liga ou desliga as notificações de um aparelho |
 | POST | `/api/push/test` | Manda uma notificação de teste |
