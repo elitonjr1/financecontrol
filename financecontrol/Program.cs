@@ -68,11 +68,30 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 var app = builder.Build();
 
-// Aplica migrações
+// Aplica migrações. Se o banco estiver fora do ar, tenta algumas vezes e sobe mesmo assim:
+// a API fica respondendo (e /health mostra o problema) em vez de reiniciar sem parar.
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<FinancasDbContext>();
-    db.Database.Migrate();
+    var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("Startup");
+    const int attempts = 5;
+    for (var attempt = 1; attempt <= attempts; attempt++)
+    {
+        try
+        {
+            db.Database.Migrate();
+            break;
+        }
+        catch (Exception ex) when (attempt < attempts)
+        {
+            logger.LogWarning("Banco indisponível na tentativa {Attempt} de {Attempts}: {Message}. Tentando de novo em 5 s.", attempt, attempts, ex.Message);
+            Thread.Sleep(TimeSpan.FromSeconds(5));
+        }
+        catch (Exception ex)
+        {
+            logger.LogCritical(ex, "Não consegui aplicar as migrações. A API sobe sem banco; confira ConnectionStrings__DefaultConnection e reinicie.");
+        }
+    }
 }
 
 // Swagger sempre ativo
@@ -85,6 +104,12 @@ app.UseCors("AllowFrontend");
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+
+// Saúde da API e do banco: 200 quando o banco responde, 503 quando não.
+app.MapGet("/health", async (FinancasDbContext db) =>
+    await db.Database.CanConnectAsync()
+        ? Results.Ok(new { status = "ok", database = "ok" })
+        : Results.Json(new { status = "degraded", database = "indisponível" }, statusCode: 503));
 
 // Porta obrigatória no Render
 var port = Environment.GetEnvironmentVariable("PORT") ?? "5000";
